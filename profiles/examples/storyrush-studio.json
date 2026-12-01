@@ -1,0 +1,15 @@
+{
+  "name": "StoryRush Studio",
+  "niche": "Fast-paced Science & History Explainers",
+  "default_language": "en",
+  "preferred_tone": "Energetic, curious, concise",
+  "caption_style": "bold-centered-highlight",
+  "brand_colors": {
+    "primary": "#F97316",
+    "secondary": "#18181B",
+    "text": "#FAFAFA"
+  },
+  "preferred_aspect_ratio": "9:16",
+  "output_folder": "./storage/exports/storyrush-studio",
+  "is_example": true
+}

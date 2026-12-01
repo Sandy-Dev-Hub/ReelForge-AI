@@ -221,3 +221,23 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# ReelForge AI — Node.js / Frontend
+node_modules/
+frontend/dist/
+frontend/.vite/
+
+# Local database & runtime storage
+*.db
+*.sqlite
+*.sqlite3
+storage/projects/*
+storage/assets/*
+storage/exports/*
+storage/temp/*
+!storage/**/.gitkeep
+
+# Local environment files
+.env
+.env.local
+.env.*.local
