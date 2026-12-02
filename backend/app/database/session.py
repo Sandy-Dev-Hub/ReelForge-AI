@@ -10,7 +10,7 @@ from sqlalchemy import create_engine, text
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.core.config import REPO_ROOT, settings
-from app.models.entities import AppSettings, Base, CreatorProfile
+from app.models.entities import AppSettings, AudioGenerationJob, Base, CreatorProfile
 
 
 def _ensure_sqlite_dir(database_url: str) -> None:
@@ -84,6 +84,11 @@ def seed_initial_data(db: Session) -> None:
                     ),
                     preferred_aspect_ratio=data.get("preferred_aspect_ratio", "9:16"),
                     output_folder=data.get("output_folder", "./storage/exports/storyrush-studio"),
+                    default_tts_provider="edge_tts",
+                    podcast_speaker_presets=[
+                        {"speaker_name": "Host", "language": "en", "rate": 1.0, "pitch": 0},
+                        {"speaker_name": "Co-Host", "language": "en", "rate": 1.05, "pitch": 2},
+                    ],
                     is_example=True,
                 )
             )
@@ -124,6 +129,40 @@ def _ensure_sqlite_columns() -> None:
                     text("ALTER TABLE ai_provider_configs ADD COLUMN allow_fallback BOOLEAN NOT NULL DEFAULT 0")
                 )
 
+        cp_cols = {
+            row[1]
+            for row in conn.execute(text("PRAGMA table_info(creator_profiles)")).fetchall()
+        }
+        if cp_cols:
+            if "default_tts_provider" not in cp_cols:
+                conn.execute(text("ALTER TABLE creator_profiles ADD COLUMN default_tts_provider VARCHAR(64) NOT NULL DEFAULT 'edge_tts'"))
+            if "default_narrator_voice" not in cp_cols:
+                conn.execute(text("ALTER TABLE creator_profiles ADD COLUMN default_narrator_voice VARCHAR(160) NOT NULL DEFAULT ''"))
+            if "default_speech_rate" not in cp_cols:
+                conn.execute(text("ALTER TABLE creator_profiles ADD COLUMN default_speech_rate FLOAT NOT NULL DEFAULT 1.0"))
+            if "default_pitch" not in cp_cols:
+                conn.execute(text("ALTER TABLE creator_profiles ADD COLUMN default_pitch INTEGER NOT NULL DEFAULT 0"))
+            if "default_pause_seconds" not in cp_cols:
+                conn.execute(text("ALTER TABLE creator_profiles ADD COLUMN default_pause_seconds FLOAT NOT NULL DEFAULT 0.35"))
+            if "podcast_speaker_presets" not in cp_cols:
+                conn.execute(text("ALTER TABLE creator_profiles ADD COLUMN podcast_speaker_presets JSON NOT NULL DEFAULT '[]'"))
+            if "audio_export_format" not in cp_cols:
+                conn.execute(text("ALTER TABLE creator_profiles ADD COLUMN audio_export_format VARCHAR(16) NOT NULL DEFAULT 'mp3'"))
+
+
+def _recover_interrupted_jobs(db: Session) -> None:
+    """Reset any jobs left in 'processing' after an unexpected restart."""
+    stale = (
+        db.query(AudioGenerationJob)
+        .filter(AudioGenerationJob.status.in_(["queued", "processing"]))
+        .all()
+    )
+    for job in stale:
+        job.status = "failed"
+        job.error_message = "Interrupted by application restart; click Retry to resume."
+    if stale:
+        db.commit()
+
 
 def init_db() -> None:
     """Create database tables and seed initial configuration."""
@@ -131,3 +170,4 @@ def init_db() -> None:
     _ensure_sqlite_columns()
     with SessionLocal() as db:
         seed_initial_data(db)
+        _recover_interrupted_jobs(db)

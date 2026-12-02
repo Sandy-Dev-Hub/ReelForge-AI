@@ -194,3 +194,160 @@ export const scriptApi = {
   exportScriptUrl: (scriptId: number, format: 'txt' | 'md') =>
     `${API_BASE}/scripts/${scriptId}/export?format=${format}`,
 };
+
+// Phase 4 Voiceover Studio API client
+import type {
+  AudioFormatType,
+  AudioJob,
+  ProjectSpeaker,
+  ProjectVoiceoverState,
+  TTSProviderStatus,
+  VoiceInfo,
+  VoiceoverScene,
+} from '../types';
+
+export const voiceApi = {
+  listProviders: () => request<TTSProviderStatus[]>('/voice/providers'),
+  listVoices: (provider: string, language?: string) =>
+    request<VoiceInfo[]>(
+      `/voice/providers/${provider}/voices${language ? `?language=${encodeURIComponent(language)}` : ''}`
+    ),
+  saveElevenLabsKey: (apiKey: string) =>
+    request<TTSProviderStatus[]>('/voice/providers/elevenlabs/key', {
+      method: 'PUT',
+      body: JSON.stringify({ api_key: apiKey }),
+    }),
+  deleteElevenLabsKey: () =>
+    request<TTSProviderStatus[]>('/voice/providers/elevenlabs/key', { method: 'DELETE' }),
+  previewVoice: async (data: {
+    provider: string;
+    voice_id: string;
+    text: string;
+    rate: number;
+    pitch: number;
+    volume: number;
+  }): Promise<string> => {
+    const resp = await fetch(`${API_BASE}/voice/preview`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data),
+    });
+    if (!resp.ok) {
+      let msg = `Preview failed (${resp.status})`;
+      try {
+        const b = await resp.json();
+        if (b?.detail) msg = String(b.detail);
+      } catch {
+        // ignore
+      }
+      throw new Error(msg);
+    }
+    const blob = await resp.blob();
+    return URL.createObjectURL(blob);
+  },
+
+  getProjectVoiceover: (projectId: number) =>
+    request<ProjectVoiceoverState>(`/projects/${projectId}/voiceover`),
+  importScript: (projectId: number, scriptId: number) =>
+    request<ProjectVoiceoverState>(`/projects/${projectId}/voiceover/import-script`, {
+      method: 'POST',
+      body: JSON.stringify({ script_id: scriptId }),
+    }),
+  upsertSpeaker: (
+    projectId: number,
+    data: Omit<ProjectSpeaker, 'id' | 'project_id' | 'updated_at'>
+  ) =>
+    request<ProjectSpeaker[]>(`/projects/${projectId}/voiceover/speakers`, {
+      method: 'PUT',
+      body: JSON.stringify(data),
+    }),
+  updateScene: (
+    projectId: number,
+    sceneId: number,
+    data: {
+      narration_text?: string;
+      speaker_name?: string;
+      pause_seconds?: number;
+      scene_number?: number;
+    }
+  ) =>
+    request<VoiceoverScene>(`/projects/${projectId}/voiceover/scenes/${sceneId}`, {
+      method: 'PUT',
+      body: JSON.stringify(data),
+    }),
+  cleanScenes: (projectId: number, sceneId?: number) =>
+    request<ProjectVoiceoverState>(
+      `/projects/${projectId}/voiceover/clean-scenes${sceneId != null ? `?scene_id=${sceneId}` : ''}`,
+      { method: 'POST' }
+    ),
+  importAudioFile: async (
+    projectId: number,
+    file: File,
+    sceneId?: number,
+    speakerName = 'Narrator'
+  ): Promise<VoiceoverScene> => {
+    const form = new FormData();
+    form.append('file', file);
+    if (sceneId != null) form.append('scene_id', String(sceneId));
+    form.append('speaker_name', speakerName);
+    const resp = await fetch(`${API_BASE}/projects/${projectId}/voiceover/import`, {
+      method: 'POST',
+      body: form,
+    });
+    if (!resp.ok) {
+      let msg = `Import failed (${resp.status})`;
+      try {
+        const b = await resp.json();
+        if (b?.detail) msg = String(b.detail);
+      } catch {
+        // ignore
+      }
+      throw new Error(msg);
+    }
+    return resp.json() as Promise<VoiceoverScene>;
+  },
+
+  generateVoiceover: (
+    projectId: number,
+    data: { scene_ids: number[]; output_format: AudioFormatType; use_cache?: boolean }
+  ) =>
+    request<AudioJob>(`/projects/${projectId}/voiceover/generate`, {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }),
+  getJobStatus: (jobId: number) => request<AudioJob>(`/voice/jobs/${jobId}`),
+  cancelJob: (jobId: number) =>
+    request<AudioJob>(`/voice/jobs/${jobId}/cancel`, { method: 'POST' }),
+  retryJob: (jobId: number) =>
+    request<AudioJob>(`/voice/jobs/${jobId}/retry`, { method: 'POST' }),
+
+  mergeVoiceover: (
+    projectId: number,
+    data: {
+      output_format: AudioFormatType;
+      normalize_loudness?: boolean;
+      trim_silence?: boolean;
+      volume?: number;
+      fade_in?: number;
+      fade_out?: number;
+    }
+  ) =>
+    request<ProjectVoiceoverState>(`/projects/${projectId}/voiceover/merge`, {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }),
+
+  exportAudioUrl: (
+    projectId: number,
+    sceneId?: number,
+    download = false,
+    cacheBust?: number
+  ) => {
+    const params = new URLSearchParams();
+    if (sceneId != null) params.set('scene_id', String(sceneId));
+    if (download) params.set('download', '1');
+    if (cacheBust != null) params.set('t', String(cacheBust));
+    const qs = params.toString();
+    return `${API_BASE}/projects/${projectId}/voiceover/export${qs ? `?${qs}` : ''}`;
+  },
+};

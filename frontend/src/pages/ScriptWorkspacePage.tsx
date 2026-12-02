@@ -8,6 +8,7 @@ interface ScriptWorkspacePageProps {
   onSelectScript: (id: number) => void;
   onScriptUpdated: (updated: Script) => void;
   onScriptDeleted: (id: number) => void;
+  onOpenVoiceoverStudio?: (script: Script) => void;
 }
 
 type WorkspaceTab = 'editor' | 'fact_check' | 'storyboard' | 'versions';
@@ -26,6 +27,7 @@ export function ScriptWorkspacePage({
   onSelectScript,
   onScriptUpdated,
   onScriptDeleted,
+  onOpenVoiceoverStudio,
 }: ScriptWorkspacePageProps) {
   const activeScript =
     scripts.find((s) => s.id === selectedScriptId) ?? scripts[0] ?? null;
@@ -206,6 +208,15 @@ export function ScriptWorkspacePage({
               </option>
             ))}
           </select>
+          {onOpenVoiceoverStudio && (
+            <button
+              type="button"
+              className="btn btn-primary btn-sm"
+              onClick={() => onOpenVoiceoverStudio(activeScript)}
+            >
+              Open in Voiceover Studio
+            </button>
+          )}
           <button
             type="button"
             className="btn btn-danger btn-sm"

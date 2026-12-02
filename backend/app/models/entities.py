@@ -33,6 +33,13 @@ class CreatorProfile(Base):
     )
     preferred_aspect_ratio: Mapped[str] = mapped_column(String(16), default="9:16", nullable=False)
     output_folder: Mapped[str] = mapped_column(String(500), default="./storage/exports", nullable=False)
+    default_tts_provider: Mapped[str] = mapped_column(String(64), default="edge_tts", nullable=False)
+    default_narrator_voice: Mapped[str] = mapped_column(String(160), default="", nullable=False)
+    default_speech_rate: Mapped[float] = mapped_column(default=1.0, nullable=False)
+    default_pitch: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    default_pause_seconds: Mapped[float] = mapped_column(default=0.35, nullable=False)
+    podcast_speaker_presets: Mapped[list] = mapped_column(JSON, default=list, nullable=False)
+    audio_export_format: Mapped[str] = mapped_column(String(16), default="mp3", nullable=False)
     is_example: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, nullable=False)
     updated_at: Mapped[datetime] = mapped_column(
@@ -362,3 +369,144 @@ class ClaimEvidence(Base):
     weak_source_note: Mapped[str] = mapped_column(String(240), default="", nullable=False)
 
     claim: Mapped[ScriptClaim] = relationship("ScriptClaim", back_populates="evidences")
+
+
+# ---------------------------------------------------------------------------
+# Phase 4: Voiceover Studio, Speakers, Audio Assets, Jobs & Timeline
+# ---------------------------------------------------------------------------
+
+
+class VoiceProfile(Base):
+    """Reusable voice preset for creators or speakers."""
+
+    __tablename__ = "voice_profiles"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    name: Mapped[str] = mapped_column(String(120), nullable=False)
+    provider: Mapped[str] = mapped_column(String(64), default="edge_tts", nullable=False)
+    voice_id: Mapped[str] = mapped_column(String(160), default="", nullable=False)
+    language: Mapped[str] = mapped_column(String(32), default="en", nullable=False)
+    rate: Mapped[float] = mapped_column(default=1.0, nullable=False)
+    pitch: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    volume: Mapped[float] = mapped_column(default=1.0, nullable=False)
+    pause_seconds: Mapped[float] = mapped_column(default=0.35, nullable=False)
+    output_format: Mapped[str] = mapped_column(String(16), default="mp3", nullable=False)
+    profile_id: Mapped[int | None] = mapped_column(
+        Integer, ForeignKey("creator_profiles.id", ondelete="SET NULL"), nullable=True
+    )
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now, onupdate=utc_now, nullable=False
+    )
+
+
+class ProjectSpeaker(Base):
+    """Speaker-to-voice assignment for single or multi-speaker projects."""
+
+    __tablename__ = "project_speakers"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    project_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("projects.id", ondelete="CASCADE"), index=True, nullable=False
+    )
+    speaker_name: Mapped[str] = mapped_column(String(80), nullable=False)
+    provider: Mapped[str] = mapped_column(String(64), default="edge_tts", nullable=False)
+    voice_id: Mapped[str] = mapped_column(String(160), default="", nullable=False)
+    language: Mapped[str] = mapped_column(String(32), default="en", nullable=False)
+    rate: Mapped[float] = mapped_column(default=1.0, nullable=False)
+    pitch: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    volume: Mapped[float] = mapped_column(default=1.0, nullable=False)
+    pause_seconds: Mapped[float] = mapped_column(default=0.35, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now, onupdate=utc_now, nullable=False
+    )
+
+
+class AudioAsset(Base):
+    """Metadata and relative storage path for generated or imported audio files."""
+
+    __tablename__ = "audio_assets"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    project_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("projects.id", ondelete="CASCADE"), index=True, nullable=False
+    )
+    cache_key: Mapped[str] = mapped_column(String(64), index=True, default="", nullable=False)
+    relative_path: Mapped[str] = mapped_column(String(500), nullable=False)
+    output_format: Mapped[str] = mapped_column(String(16), default="mp3", nullable=False)
+    provider: Mapped[str] = mapped_column(String(64), default="edge_tts", nullable=False)
+    voice_id: Mapped[str] = mapped_column(String(160), default="", nullable=False)
+    duration_seconds: Mapped[float] = mapped_column(default=0.0, nullable=False)
+    waveform_peaks: Mapped[list] = mapped_column(JSON, default=list, nullable=False)
+    word_timings: Mapped[list] = mapped_column(JSON, default=list, nullable=False)
+    is_imported: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, nullable=False)
+
+
+class VoiceoverScene(Base):
+    """Per-scene narration text, speaker assignment, and audio status."""
+
+    __tablename__ = "voiceover_scenes"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    project_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("projects.id", ondelete="CASCADE"), index=True, nullable=False
+    )
+    script_id: Mapped[int | None] = mapped_column(
+        Integer, ForeignKey("scripts.id", ondelete="SET NULL"), index=True, nullable=True
+    )
+    script_version: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    scene_number: Mapped[int] = mapped_column(Integer, nullable=False)
+    speaker_name: Mapped[str] = mapped_column(String(80), default="Narrator", nullable=False)
+    narration_text: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    estimated_duration_seconds: Mapped[float] = mapped_column(default=0.0, nullable=False)
+    actual_duration_seconds: Mapped[float | None] = mapped_column(nullable=True)
+    pause_seconds: Mapped[float] = mapped_column(default=0.35, nullable=False)
+    status: Mapped[str] = mapped_column(String(32), default="pending", nullable=False)
+    is_outdated: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    audio_asset_id: Mapped[int | None] = mapped_column(
+        Integer, ForeignKey("audio_assets.id", ondelete="SET NULL"), nullable=True
+    )
+    error_message: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now, onupdate=utc_now, nullable=False
+    )
+
+
+class AudioGenerationJob(Base):
+    """Lightweight persisted queue job for sequential voiceover generation."""
+
+    __tablename__ = "audio_generation_jobs"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    project_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("projects.id", ondelete="CASCADE"), index=True, nullable=False
+    )
+    scene_ids: Mapped[list] = mapped_column(JSON, default=list, nullable=False)
+    completed_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    total_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    status: Mapped[str] = mapped_column(String(32), default="queued", index=True, nullable=False)
+    error_message: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    cancel_requested: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now, onupdate=utc_now, nullable=False
+    )
+
+
+class AudioTimeline(Base):
+    """Persisted timeline metadata and merged audio reference for a project."""
+
+    __tablename__ = "audio_timelines"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    project_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("projects.id", ondelete="CASCADE"), unique=True, index=True, nullable=False
+    )
+    total_duration_seconds: Mapped[float] = mapped_column(default=0.0, nullable=False)
+    merged_audio_path: Mapped[str] = mapped_column(String(500), default="", nullable=False)
+    merged_waveform_peaks: Mapped[list] = mapped_column(JSON, default=list, nullable=False)
+    timeline_json: Mapped[dict] = mapped_column(JSON, default=dict, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now, onupdate=utc_now, nullable=False
+    )

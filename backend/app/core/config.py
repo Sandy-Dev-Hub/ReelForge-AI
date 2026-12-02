@@ -46,6 +46,11 @@ class Settings(BaseSettings):
     reelforge_ai_timeout_seconds: float = 45.0
     reelforge_allow_mock_ai: bool = False
 
+    # Phase 4 Voiceover & TTS Configuration
+    elevenlabs_api_key: str = ""
+    piper_models_dir: str = str(DEFAULT_STORAGE_DIR / "piper_models")
+    piper_executable: str = ""
+
     model_config = SettingsConfigDict(
         env_file=(str(BACKEND_DIR / ".env"), str(REPO_ROOT / ".env")),
         env_file_encoding="utf-8",

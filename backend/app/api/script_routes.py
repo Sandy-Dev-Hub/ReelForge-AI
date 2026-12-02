@@ -30,6 +30,7 @@ from app.models.entities import (
     ScriptScene,
     ScriptVersion,
     TopicAnalysis,
+    VoiceoverScene,
 )
 from app.schemas.scripting import (
     AIProviderTestRequest,
@@ -563,6 +564,14 @@ def update_script(
             )
         )
         _sync_storyboard_scenes(db, script)
+        # Mark any existing VoiceoverScene linked to this script as outdated
+        vo_scenes = (
+            db.query(VoiceoverScene)
+            .filter(VoiceoverScene.script_id == script.id, VoiceoverScene.audio_asset_id.isnot(None))
+            .all()
+        )
+        for vs in vo_scenes:
+            vs.is_outdated = True
 
     db.commit()
     db.refresh(script)

@@ -1,0 +1,76 @@
+{
+  "project_id": 1,
+  "total_duration_seconds": 45.008,
+  "scenes": [
+    {
+      "scene_id": "scene-01",
+      "scene_number": 1,
+      "speaker": "Narrator",
+      "start_seconds": 0.0,
+      "end_seconds": 7.824,
+      "actual_duration_seconds": 7.824,
+      "pause_seconds": 0.35,
+      "audio_file": "scene-01-e0fe44a1.mp3",
+      "provider": "edge_tts",
+      "voice_id": "en-AU-WilliamMultilingualNeural",
+      "script_version": 1,
+      "generated_at": "2026-12-02T17:32:47.677440"
+    },
+    {
+      "scene_id": "scene-02",
+      "scene_number": 2,
+      "speaker": "Narrator",
+      "start_seconds": 8.174,
+      "end_seconds": 16.982,
+      "actual_duration_seconds": 8.808,
+      "pause_seconds": 0.35,
+      "audio_file": "scene-02-8a28e449.mp3",
+      "provider": "edge_tts",
+      "voice_id": "en-AU-WilliamMultilingualNeural",
+      "script_version": 1,
+      "generated_at": "2026-12-02T17:33:00.089753"
+    },
+    {
+      "scene_id": "scene-03",
+      "scene_number": 3,
+      "speaker": "Narrator",
+      "start_seconds": 17.332,
+      "end_seconds": 26.572,
+      "actual_duration_seconds": 9.24,
+      "pause_seconds": 0.35,
+      "audio_file": "scene-03-9f7e66f0.mp3",
+      "provider": "edge_tts",
+      "voice_id": "en-AU-WilliamMultilingualNeural",
+      "script_version": 1,
+      "generated_at": "2026-12-02T17:33:09.229272"
+    },
+    {
+      "scene_id": "scene-04",
+      "scene_number": 4,
+      "speaker": "Narrator",
+      "start_seconds": 26.922,
+      "end_seconds": 36.042,
+      "actual_duration_seconds": 9.12,
+      "pause_seconds": 0.35,
+      "audio_file": "scene-04-fc4db9fe.mp3",
+      "provider": "edge_tts",
+      "voice_id": "en-AU-WilliamMultilingualNeural",
+      "script_version": 1,
+      "generated_at": "2026-12-02T17:33:18.771580"
+    },
+    {
+      "scene_id": "scene-05",
+      "scene_number": 5,
+      "speaker": "Narrator",
+      "start_seconds": 36.392,
+      "end_seconds": 45.008,
+      "actual_duration_seconds": 8.616,
+      "pause_seconds": 0.35,
+      "audio_file": "scene-05-2289b9eb.mp3",
+      "provider": "edge_tts",
+      "voice_id": "en-AU-WilliamMultilingualNeural",
+      "script_version": 1,
+      "generated_at": "2026-12-02T17:33:28.354007"
+    }
+  ]
+}

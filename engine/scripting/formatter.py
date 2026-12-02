@@ -5,30 +5,12 @@ from __future__ import annotations
 import re
 from typing import Any
 
-
-_BRACKET_NOTE_RE = re.compile(r"\[[^\]]*\]")
-_PAREN_NOTE_RE = re.compile(r"\((?:visual|sfx|music|camera|note|on-screen)[^)]*\)", re.IGNORECASE)
-_HEADING_RE = re.compile(r"^\s*#{1,6}\s+.*$", re.MULTILINE)
-_LABEL_PREFIX_RE = re.compile(
-    r"^\s*(?:scene\s*\d+|hook|context|intro(?:duction)?|conclusion|narrator|voiceover)\s*:\s*",
-    re.IGNORECASE | re.MULTILINE,
-)
+from engine.voice.sanitizer import sanitize_narration_for_tts
 
 
 def format_narration(raw_script: str) -> str:
-    """Extract clean spoken narration ready for Phase 4 TTS."""
-    text = _HEADING_RE.sub("", raw_script)
-    text = _BRACKET_NOTE_RE.sub("", text)
-    text = _PAREN_NOTE_RE.sub("", text)
-    text = _LABEL_PREFIX_RE.sub("", text)
-
-    paragraphs: list[str] = []
-    for block in re.split(r"\n\s*\n", text):
-        cleaned = re.sub(r"\s+", " ", block).strip()
-        if cleaned:
-            paragraphs.append(cleaned)
-
-    return "\n\n".join(paragraphs)
+    """Extract clean spoken narration ready for TTS, stripping Markdown & stage cues."""
+    return sanitize_narration_for_tts(raw_script, strip_speaker_label=False)
 
 
 def count_words(text: str) -> int:

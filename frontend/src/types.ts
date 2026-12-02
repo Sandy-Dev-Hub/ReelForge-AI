@@ -399,3 +399,125 @@ export interface AutoResearchResponse {
   warnings: string[];
   cached: boolean;
 }
+
+// ---------------------------------------------------------------------------
+// Phase 4: Voiceover Studio & Audio Engine Types
+// ---------------------------------------------------------------------------
+
+export type AudioFormatType = 'mp3' | 'wav';
+
+export interface TTSCapabilities {
+  supports_rate: boolean;
+  supports_pitch: boolean;
+  supports_volume: boolean;
+  supports_preview: boolean;
+  supported_formats: string[];
+  supports_word_timings: boolean;
+}
+
+export interface TTSProviderStatus {
+  id: string;
+  name: string;
+  mode: string;
+  available: boolean;
+  configured: boolean;
+  requires_api_key: boolean;
+  has_api_key: boolean;
+  reason: string;
+  limitations: string;
+  capabilities: TTSCapabilities;
+}
+
+export interface VoiceInfo {
+  id: string;
+  name: string;
+  language: string;
+  gender: string;
+  provider: string;
+  model_version: string;
+  licence: string;
+  notes: string;
+}
+
+export interface ProjectSpeaker {
+  id: number;
+  project_id: number;
+  speaker_name: string;
+  provider: string;
+  voice_id: string;
+  language: string;
+  rate: number;
+  pitch: number;
+  volume: number;
+  pause_seconds: number;
+  updated_at: string;
+}
+
+export interface AudioAsset {
+  id: number;
+  relative_path: string;
+  output_format: string;
+  provider: string;
+  voice_id: string;
+  duration_seconds: number;
+  waveform_peaks: number[];
+  word_timings: Array<Record<string, unknown>>;
+  is_imported: boolean;
+  created_at: string;
+}
+
+export interface VoiceoverScene {
+  id: number;
+  project_id: number;
+  script_id: number | null;
+  script_version: number | null;
+  scene_number: number;
+  speaker_name: string;
+  narration_text: string;
+  tts_input?: string;
+  needs_cleanup?: boolean;
+  estimated_duration_seconds: number;
+  actual_duration_seconds: number | null;
+  pause_seconds: number;
+  status: string;
+  is_outdated: boolean;
+  error_message: string;
+  audio_asset: AudioAsset | null;
+}
+
+export interface AudioJob {
+  id: number;
+  project_id: number;
+  scene_ids: number[];
+  completed_count: number;
+  total_count: number;
+  status: string;
+  error_message: string;
+  cancel_requested: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ProjectVoiceoverState {
+  project_id: number;
+  scenes: VoiceoverScene[];
+  speakers: ProjectSpeaker[];
+  jobs: AudioJob[];
+  timeline: {
+    project_id: number;
+    total_duration_seconds: number;
+    scenes: Array<{
+      scene_id: string;
+      scene_number: number;
+      speaker: string;
+      start_seconds: number;
+      end_seconds: number;
+      actual_duration_seconds: number;
+      pause_seconds: number;
+      audio_file: string;
+    }>;
+  };
+  merged_audio_path: string;
+  merged_waveform_peaks: number[];
+  total_duration_seconds: number;
+}

@@ -14,7 +14,21 @@ ReelForge AI is an open-source, local-first AI-assisted content creation platfor
 - **Application Settings:** Configure local storage location, 8 GB RAM sequential media processing, preview resolution (`360p` / `480p` / `720p`), automatic temp file cleanup, custom FFmpeg path, explicit publish approval gate, and optional provider placeholders.
 - **Cross-Platform Foundation:** FastAPI + SQLite backend and React + Vite + TypeScript frontend, with Windows `.bat` startup scripts.
 
-> **Note:** Phases 1–3 cover the studio foundation, project/profile management, Trend Discovery & Research, and the AI Scriptwriter & Research-Based Fact-Checking Engine. Voiceover synthesis, video rendering, and publishing modules are planned for Phases 4+. Publishing always requires explicit user approval.
+> **Note:** Phases 1–4 cover the studio foundation, project/profile management, Trend Discovery & Automated Research, AI Scriptwriter & Fact-Checking, and Voiceover Studio & Audio Engine. Video assembly, subtitle burning, and approval-gated publishing are planned for Phases 5+. Publishing always requires explicit user approval.
+
+---
+
+## Phase 4 Implemented Features (Voiceover Studio & Audio Engine)
+
+- **3-Panel Voiceover Studio (`VoiceoverStudioPage`):**
+  - **Left Panel (Script & Scenes):** Import scripts, edit scene narration, assign speakers, adjust per-scene pauses, import external audio, and regenerate individual scenes. Automatically flags scenes as **outdated** when scripts are edited.
+  - **Middle Panel (Audio Workspace):** Real FFmpeg-extracted waveform peaks, HTML5 audio player with seek, loudness normalization (`-16 LUFS`), optional silence trimming, master volume, sequential job queue (cancel/retry), and machine-readable `timeline.json`.
+  - **Right Panel (Voice Settings):** Single-narrator and multi-speaker podcast assignment with capability-gated rate, pitch, volume, and voice preview controls.
+- **Modular TTS Providers (`providers/tts/`):**
+  - **Edge TTS (`edge_tts`, Online Unofficial):** Dynamic multilingual voices (English, Tamil, Hindi, etc.), rate/pitch/volume controls, MP3 output, and word-boundary timings. *Requires internet; unofficial external service without guaranteed availability or commercial rights.*
+  - **Piper TTS (`piper`, Offline Local):** Optional CPU-only local `.onnx` voice synthesis. Models are never auto-downloaded; place `.onnx` + `.onnx.json` files in `PIPER_MODELS_DIR` (`./storage/piper_models`). Check each model's licence.
+  - **ElevenLabs (`elevenlabs`, Optional Paid API):** Requires `ELEVENLABS_API_KEY` (stored in OS Credential Manager, never in SQLite or React). Usage/credits depend on your plan.
+  - **Manual Audio Import:** Upload `MP3`, `WAV`, `M4A`, `OGG`, or `FLAC` recordings validated via `ffprobe`.
 
 ---
 

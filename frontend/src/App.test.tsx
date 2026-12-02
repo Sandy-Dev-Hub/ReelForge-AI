@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from './App';
-import { api, scriptApi } from './services/api';
+import { api, scriptApi, voiceApi } from './services/api';
 
 vi.mock('./services/api', () => ({
   api: {
@@ -42,10 +42,30 @@ vi.mock('./services/api', () => ({
     listAutoResearchProviders: vi.fn(),
     runAutoResearch: vi.fn(),
   },
+  voiceApi: {
+    listProviders: vi.fn(),
+    listVoices: vi.fn(),
+    saveElevenLabsKey: vi.fn(),
+    deleteElevenLabsKey: vi.fn(),
+    previewVoice: vi.fn(),
+    getProjectVoiceover: vi.fn(),
+    importScript: vi.fn(),
+    upsertSpeaker: vi.fn(),
+    updateScene: vi.fn(),
+    cleanScenes: vi.fn(),
+    importAudioFile: vi.fn(),
+    generateVoiceover: vi.fn(),
+    getJobStatus: vi.fn(),
+    cancelJob: vi.fn(),
+    retryJob: vi.fn(),
+    mergeVoiceover: vi.fn(),
+    exportAudioUrl: vi.fn(),
+  },
 }));
 
 const mockedApi = vi.mocked(api);
 const mockedScriptApi = vi.mocked(scriptApi);
+const mockedVoiceApi = vi.mocked(voiceApi);
 
 describe('ReelForge AI App', () => {
   beforeEach(() => {
@@ -141,6 +161,80 @@ describe('ReelForge AI App', () => {
     ]);
     mockedScriptApi.listScripts.mockResolvedValue([]);
     mockedScriptApi.listAutoResearchProviders.mockResolvedValue([]);
+    mockedVoiceApi.listProviders.mockResolvedValue([
+      {
+        id: 'edge_tts',
+        name: 'Edge TTS (Online, Unofficial)',
+        mode: 'online_unofficial',
+        available: true,
+        configured: true,
+        requires_api_key: false,
+        has_api_key: false,
+        reason: 'Ready',
+        limitations: 'Unofficial online service.',
+        capabilities: {
+          supports_rate: true,
+          supports_pitch: true,
+          supports_volume: true,
+          supports_preview: true,
+          supported_formats: ['mp3'],
+          supports_word_timings: true,
+        },
+      },
+    ]);
+    mockedVoiceApi.listVoices.mockResolvedValue([
+      {
+        id: 'en-US-AriaNeural',
+        name: 'Aria Neural',
+        language: 'en-US',
+        gender: 'female',
+        provider: 'edge_tts',
+        model_version: '',
+        licence: '',
+        notes: '',
+      },
+    ]);
+    mockedVoiceApi.getProjectVoiceover.mockResolvedValue({
+      project_id: 1,
+      scenes: [
+        {
+          id: 10,
+          project_id: 1,
+          script_id: 1,
+          script_version: 1,
+          scene_number: 1,
+          speaker_name: 'Host',
+          narration_text: 'Welcome to ReelForge AI.',
+          estimated_duration_seconds: 3.5,
+          actual_duration_seconds: null,
+          pause_seconds: 0.35,
+          status: 'pending',
+          is_outdated: true,
+          error_message: '',
+          audio_asset: null,
+        },
+      ],
+      speakers: [
+        {
+          id: 1,
+          project_id: 1,
+          speaker_name: 'Host',
+          provider: 'edge_tts',
+          voice_id: 'en-US-AriaNeural',
+          language: 'en',
+          rate: 1.0,
+          pitch: 0,
+          volume: 1.0,
+          pause_seconds: 0.35,
+          updated_at: '2026-12-02T00:00:00Z',
+        },
+      ],
+      jobs: [],
+      timeline: { project_id: 1, total_duration_seconds: 0, scenes: [] },
+      merged_audio_path: '',
+      merged_waveform_peaks: [],
+      total_duration_seconds: 0,
+    });
   });
 
   it('renders dashboard with system status and recent projects', async () => {
@@ -263,5 +357,23 @@ describe('ReelForge AI App', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Configure AI Provider' }));
     expect(screen.getByText('AI Provider Manager')).toBeInTheDocument();
     expect(screen.getByText('Google Gemini API')).toBeInTheDocument();
+  });
+
+  it('navigates to Voiceover Studio and displays scenes, outdated warning, and voice controls', async () => {
+    render(<App />);
+
+    await waitFor(() => {
+      expect(screen.getByText('Studio Dashboard')).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Voiceover Studio' }));
+
+    await waitFor(() => {
+      expect(screen.getByText('Welcome to ReelForge AI.')).toBeInTheDocument();
+    });
+
+    expect(screen.getByText(/outdated audio/i)).toBeInTheDocument();
+    expect(screen.getByLabelText('TTS Provider')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Generate All' })).toBeInTheDocument();
   });
 });

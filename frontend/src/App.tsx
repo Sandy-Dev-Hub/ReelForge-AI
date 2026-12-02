@@ -9,6 +9,7 @@ import { ScriptWorkspacePage } from './pages/ScriptWorkspacePage';
 import { ScriptwriterPage } from './pages/ScriptwriterPage';
 import { SettingsPage } from './pages/SettingsPage';
 import { TrendDiscoveryPage } from './pages/TrendDiscoveryPage';
+import { VoiceoverStudioPage } from './pages/VoiceoverStudioPage';
 import { api, scriptApi } from './services/api';
 import type {
   AIProviderView,
@@ -241,6 +242,13 @@ export function App() {
           </button>
           <button
             type="button"
+            className={`nav-btn ${section === 'voiceover_studio' ? 'active' : ''}`}
+            onClick={() => setSection('voiceover_studio')}
+          >
+            <span>Voiceover Studio</span>
+          </button>
+          <button
+            type="button"
             className={`nav-btn ${section === 'projects' ? 'active' : ''}`}
             onClick={() => setSection('projects')}
           >
@@ -343,6 +351,17 @@ export function App() {
                 onSelectScript={setSelectedScriptId}
                 onScriptUpdated={handleScriptUpdated}
                 onScriptDeleted={handleScriptDeleted}
+                onOpenVoiceoverStudio={(script) => {
+                  setSelectedScriptId(script.id);
+                  setSection('voiceover_studio');
+                }}
+              />
+            )}
+            {section === 'voiceover_studio' && (
+              <VoiceoverStudioPage
+                projects={projects}
+                scripts={scripts}
+                initialScriptId={selectedScriptId}
               />
             )}
             {section === 'ai_providers' && (
