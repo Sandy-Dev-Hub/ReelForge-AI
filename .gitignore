@@ -241,3 +241,6 @@ storage/temp/*
 .env
 .env.local
 .env.*.local
+
+# Protected fallback secrets file (if OS keyring unavailable)
+storage/.secrets.json

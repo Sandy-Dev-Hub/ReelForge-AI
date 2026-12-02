@@ -88,3 +88,314 @@ export interface HealthStatus {
   project_count: number;
   profile_count: number;
 }
+
+// ---------------------------------------------------------------------------
+// Phase 2: Trend Discovery & Research Types
+// ---------------------------------------------------------------------------
+
+export type ResearchPlatformType = 'youtube' | 'instagram' | 'tiktok' | 'all';
+export type TimeRangeType = '24h' | '7d' | '30d' | '90d';
+
+export interface ProviderStatus {
+  id: string;
+  name: string;
+  available: boolean;
+  requires_api_key: boolean;
+  configured: boolean;
+  reason: string;
+  limitations: string;
+}
+
+export interface ScoreFactor {
+  name: string;
+  points: number;
+  max_points: number;
+  detail: string;
+}
+
+export interface TrendSource {
+  name: string;
+  url: string;
+  provider: string;
+}
+
+export interface TrendItem {
+  trend_id: string;
+  topic_key: string;
+  title: string;
+  summary: string;
+  platform: string;
+  providers: string[];
+  sources: TrendSource[];
+  published_at: string | null;
+  observed_at: string;
+  keywords: string[];
+  observed_metrics: Record<string, unknown>;
+  unavailable_metrics: string[];
+  calculated_metrics: Record<string, unknown>;
+  why_interesting: string;
+  data_confidence: 'low' | 'medium' | 'high' | string;
+  trend_score: number | null;
+  score_status: string;
+  score_factors: ScoreFactor[];
+}
+
+export interface ResearchSearchRequest {
+  keyword: string;
+  niche: string;
+  platform: ResearchPlatformType;
+  region: string;
+  language: string;
+  time_range: TimeRangeType;
+  profile_id: number | null;
+  limit?: number;
+  use_cache?: boolean;
+}
+
+export interface ResearchSearchResponse {
+  trends: TrendItem[];
+  total: number;
+  providers_used: string[];
+  warnings: string[];
+  cached: boolean;
+}
+
+export interface SaveIdeaRequest {
+  trend_id: string;
+  title: string;
+  summary: string;
+  platform: string;
+  niche: string;
+  keywords: string[];
+  sources: TrendSource[];
+  observed_metrics: Record<string, unknown>;
+  trend_score: number | null;
+  score_status: string;
+  score_factors: ScoreFactor[];
+  why_interesting: string;
+  data_confidence: string;
+  notes?: string;
+  profile_id?: number | null;
+  project_id?: number | null;
+}
+
+export interface SavedIdea {
+  id: number;
+  trend_id: string;
+  title: string;
+  summary: string;
+  platform: string;
+  niche: string;
+  keywords: string[];
+  sources: TrendSource[];
+  observed_metrics: Record<string, unknown>;
+  trend_score: number | null;
+  score_status: string;
+  score_factors: ScoreFactor[];
+  why_interesting: string;
+  data_confidence: string;
+  notes: string;
+  profile_id: number | null;
+  project_id: number | null;
+  created_at: string;
+}
+
+export interface ContentAngle {
+  angle_type: string;
+  headline: string;
+  hook_idea: string;
+  notes: string;
+}
+
+export interface OpportunityResponse {
+  topic: string;
+  generation_mode: string;
+  angles: ContentAngle[];
+}
+
+// ---------------------------------------------------------------------------
+// Phase 3: AI Providers, Scriptwriter, Storyboard & Fact-Checking Types
+// ---------------------------------------------------------------------------
+
+export type VideoFormatType = 'short_form' | 'long_form' | 'custom';
+export type DetailLevelType = 'concise' | 'balanced' | 'detailed';
+
+export interface AIProviderView {
+  id: string;
+  name: string;
+  tier: string;
+  available: boolean;
+  configured: boolean;
+  is_active: boolean;
+  requires_api_key: boolean;
+  has_api_key: boolean;
+  default_model: string;
+  selected_model: string;
+  fallback_model?: string;
+  allow_fallback?: boolean;
+  available_models: string[];
+  base_url: string;
+  reason: string;
+  limitations: string;
+  storage_mode: string;
+  storage_note: string;
+}
+
+export interface TopicAnalysis {
+  id?: number | null;
+  topic: string;
+  main_subject: string;
+  subtopics: string[];
+  entities_and_dates: string[];
+  key_factual_questions: string[];
+  storytelling_angles: string[];
+  sourced_facts: Array<{
+    statement: string;
+    source_name: string;
+    source_url: string;
+    origin: string;
+  }>;
+  ai_interpretations: string[];
+  knowledge_gaps: string[];
+  sources_used: Array<Record<string, unknown>>;
+}
+
+export interface ScriptScene {
+  id?: number;
+  scene_number: number;
+  estimated_start_seconds: number;
+  estimated_duration_seconds: number;
+  narration: string;
+  visual_description: string;
+  suggested_footage: string;
+  camera_movement: string;
+  transition: string;
+  on_screen_text: string;
+  subtitle_text: string;
+  sfx_suggestion: string;
+  music_mood: string;
+}
+
+export interface ClaimEvidence {
+  id?: number;
+  source_name: string;
+  source_url: string;
+  source_type: string;
+  source_excerpt: string;
+  is_outdated: boolean;
+  weak_source_note: string;
+}
+
+export interface ScriptClaim {
+  id?: number;
+  claim_text: string;
+  status: string;
+  confidence: string;
+  explanation: string;
+  suggested_correction: string;
+  user_reviewed: boolean;
+  approved: boolean;
+  evidences: ClaimEvidence[];
+}
+
+export interface ScriptVersion {
+  id: number;
+  version_number: number;
+  content: string;
+  narration_text: string;
+  word_count: number;
+  estimated_duration_seconds: number;
+  change_note: string;
+  created_at: string;
+}
+
+export interface HookItem {
+  hook_type: string;
+  text: string;
+}
+
+export interface Script {
+  id: number;
+  title: string;
+  topic: string;
+  video_format: VideoFormatType;
+  aspect_ratio: string;
+  target_duration_seconds: number;
+  language: string;
+  tone: string;
+  audience: string;
+  storytelling_style: string;
+  structure_sections: string[];
+  detail_level: DetailLevelType;
+  wpm_rate: number;
+  current_content: string;
+  narration_text: string;
+  word_count: number;
+  estimated_duration_seconds: number;
+  actual_duration_seconds: number | null;
+  selected_sources: Array<Record<string, unknown>>;
+  hooks: HookItem[];
+  ai_provider_used: string;
+  ai_model_used: string;
+  ai_usage_info: Record<string, unknown>;
+  current_version: number;
+  profile_id: number | null;
+  project_id: number | null;
+  saved_idea_id: number | null;
+  created_at: string;
+  updated_at: string;
+  scenes: ScriptScene[];
+  claims: ScriptClaim[];
+}
+
+export interface ScriptGenerateRequest {
+  title?: string;
+  topic: string;
+  video_format: VideoFormatType;
+  aspect_ratio?: AspectRatioType;
+  target_duration_seconds: number;
+  language: string;
+  tone: string;
+  audience: string;
+  storytelling_style: string;
+  structure_sections?: string[];
+  num_scenes: number;
+  detail_level: DetailLevelType;
+  wpm_rate?: number;
+  profile_id: number | null;
+  project_id: number | null;
+  saved_idea_id: number | null;
+  selected_sources: Array<Record<string, unknown>>;
+}
+
+// ---------------------------------------------------------------------------
+// Phase 3.1: Automated Research & Evidence Collection Types
+// ---------------------------------------------------------------------------
+
+export type ResearchModeType = 'quick' | 'standard' | 'deep';
+
+export interface AutoResearchSource {
+  title: string;
+  url: string;
+  author_or_org: string;
+  published_at: string | null;
+  excerpt: string;
+  source_type: string;
+  provider: string;
+  retrieved_at: string;
+  quality_note: string;
+}
+
+export interface AutoResearchResponse {
+  topic: string;
+  mode: ResearchModeType;
+  target_range: string;
+  queries_generated: string[];
+  research_questions: string[];
+  sources: AutoResearchSource[];
+  conflicts: Array<{ type: string; description: string; source_url: string }>;
+  knowledge_gaps: string[];
+  providers_used: string[];
+  warnings: string[];
+  cached: boolean;
+}

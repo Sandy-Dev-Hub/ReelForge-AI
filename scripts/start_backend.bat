@@ -8,9 +8,17 @@ if not exist ".venv\Scripts\python.exe" (
 )
 
 call ".venv\Scripts\activate.bat"
-echo Installing/updating backend dependencies...
-pip install -r backend\requirements.txt
+
+if not exist ".venv\.deps_installed" (
+    echo Installing backend dependencies...
+    pip install -r backend\requirements.txt
+    if errorlevel 1 (
+        echo Failed to install backend dependencies.
+        exit /b 1
+    )
+    type nul > ".venv\.deps_installed"
+)
 
 echo Starting ReelForge AI Backend on http://127.0.0.1:8000 ...
 cd backend
-uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
+uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload --reload-include "*.env"

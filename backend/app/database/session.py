@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 from typing import Generator
 
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, text
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.core.config import REPO_ROOT, settings
@@ -105,8 +105,29 @@ def seed_initial_data(db: Session) -> None:
     db.commit()
 
 
+def _ensure_sqlite_columns() -> None:
+    """Safely add new columns to existing SQLite tables without losing data."""
+    if not settings.reelforge_database_url.startswith("sqlite"):
+        return
+    with engine.begin() as conn:
+        cols = {
+            row[1]
+            for row in conn.execute(text("PRAGMA table_info(ai_provider_configs)")).fetchall()
+        }
+        if cols:
+            if "fallback_model" not in cols:
+                conn.execute(
+                    text("ALTER TABLE ai_provider_configs ADD COLUMN fallback_model VARCHAR(120) NOT NULL DEFAULT ''")
+                )
+            if "allow_fallback" not in cols:
+                conn.execute(
+                    text("ALTER TABLE ai_provider_configs ADD COLUMN allow_fallback BOOLEAN NOT NULL DEFAULT 0")
+                )
+
+
 def init_db() -> None:
     """Create database tables and seed initial configuration."""
     Base.metadata.create_all(bind=engine)
+    _ensure_sqlite_columns()
     with SessionLocal() as db:
         seed_initial_data(db)

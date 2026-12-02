@@ -14,7 +14,67 @@ ReelForge AI is an open-source, local-first AI-assisted content creation platfor
 - **Application Settings:** Configure local storage location, 8 GB RAM sequential media processing, preview resolution (`360p` / `480p` / `720p`), automatic temp file cleanup, custom FFmpeg path, explicit publish approval gate, and optional provider placeholders.
 - **Cross-Platform Foundation:** FastAPI + SQLite backend and React + Vite + TypeScript frontend, with Windows `.bat` startup scripts.
 
-> **Note:** Phase 1 focuses on the core foundation, project management, creator profiles, and settings. Automated AI scripting, voiceover synthesis, video rendering, and publishing modules are planned for upcoming phases. Publishing always requires explicit user approval.
+> **Note:** Phases 1–3 cover the studio foundation, project/profile management, Trend Discovery & Research, and the AI Scriptwriter & Research-Based Fact-Checking Engine. Voiceover synthesis, video rendering, and publishing modules are planned for Phases 4+. Publishing always requires explicit user approval.
+
+---
+
+## Phase 3 Implemented Features (AI Scriptwriter & Fact-Checking Engine)
+
+- **Provider-Independent AI Architecture (`providers/ai/`):**
+  - **Google Gemini API (`gemini`):** Free-tier eligible via Google AI Studio (subject to RPM/RPD quota limits; not unlimited).
+  - **Ollama (`ollama`, Optional Local):** Optional local model execution (`127.0.0.1:11434`). Never auto-downloads models; on 8 GB RAM systems, use small quantized models (e.g., 3B) or prefer cloud free-tier APIs.
+  - **OpenAI / Compatible API (`openai_compatible`, Optional Paid):** Configurable `base_url` and model for OpenAI or compatible endpoints.
+- **Credential Security (`backend/app/core/secrets.py`):**
+  - API keys are stored in the OS Credential Manager (`keyring`) or a `0600`-protected local `storage/.secrets.json` fallback outside Git—**never** in plaintext SQLite or frontend code.
+- **Topic Analyzer & Original Script Generator (`engine/scripting/`):**
+  - Supports **Short-Form** (`9:16`, 15–60s, ~120–160 WPM) and **Long-Form** (`16:9`, 3–15m, ~120–150 WPM) with customizable sections, tone, audience, storytelling style, creator profile, and selectable research sources.
+  - Generates 5 alternative opening hooks (`curiosity`, `mystery`, `surprising_fact`, `question`, `documentary`) without viral guarantees.
+- **Research-Based Fact-Checking (`engine/fact_checking/checker.py`):**
+  - Evaluates claims strictly against user-selected sources (`Supported`, `Partially supported`, `Contradicted`, `Unverified`, `Opinion or interpretation`), distinguishes `primary` vs. `secondary` sources, flags outdated (> 5 years) sources, and never fabricates citations or auto-deletes claims.
+  - Automated checks assist review and do not guarantee truth.
+- **Storyboard, Version History & Exports:**
+  - Generates scene-by-scene storyboards (`9:16` / `16:9`), preserves immutable script revisions (`restore` without overwriting drafts), and exports **TTS-ready `.txt` narration** and **full `.md` scripts**.
+
+---
+
+## Phase 2 Implemented Features (Trend Discovery & Research Engine)
+
+- **Modular Research Providers (`providers/research/`):**
+  - **YouTube Data API v3 (`youtube`):** Official `search.list` and `videos.list` integration for keyword/region/language/date-filtered video research, public statistics (views/likes/comments when exposed), and recurring keyword extraction. Requires `YOUTUBE_API_KEY`.
+  - **Public RSS/Atom Feeds (`rss`):** Configurable RSS 2.0 and Atom feed parser (`REELFORGE_RSS_FEEDS`) with date and keyword filtering.
+  - **Google Trends (`google_trends`, Optional):** Disabled by default (`GOOGLE_TRENDS_ENABLED=false`). Uses Google Trends' public daily trending RSS feed when enabled. Values reflect relative trending interest, **not** absolute search volumes, and may be rate-limited.
+  - **Manual Topic Research (`manual`):** Always available with zero API keys—builds structured topic anchors, related keywords, and public reference links (Wikipedia, OpenAlex).
+- **Transparent Trend Scoring (`engine/research/scoring.py`):**
+  - Scores `0–100` only when sufficient independent signals exist (engagement ratio, cross-source repetition, or >= 2 historical SQLite observations).
+  - Returns `Not enough data` instead of inventing scores, growth rates, or search volumes.
+  - Never compares raw view counts across unrelated channels as equivalent.
+- **Topic Opportunity Analysis (`engine/research/opportunities.py`):** Generates 6 short-form content angles (Beginner explanation, Lesser-known facts, Mystery/unanswered questions, Myth vs. reality, Timeline/historical, Short-form storytelling) using local keyword-derived templates unless an AI provider is configured.
+- **SQLite Caching & Persistence:** Caches research responses with configurable TTL (`RESEARCH_CACHE_TTL`) and stores saved ideas (`SavedIdea`) and observation snapshots (`TrendObservation`).
+- **Trend Discovery & Saved Ideas UI:** Search controls, provider status indicators, transparent trend cards, research detail modal, Saved Ideas library, and one-click **Add to Project**.
+
+---
+
+## Research Provider Configuration & Environment Variables
+
+Copy `.env.example` to `.env` and configure only what you need:
+
+| Variable | Default | Purpose |
+| :--- | :--- | :--- |
+| `YOUTUBE_API_KEY` | *(blank)* | Official YouTube Data API v3 key (kept strictly on backend). |
+| `GOOGLE_TRENDS_ENABLED` | `false` | Enable optional Google Trends daily RSS feed (`true` / `false`). |
+| `REELFORGE_RSS_FEEDS` | Science RSS URLs | Comma-separated public RSS/Atom feed URLs. |
+| `RESEARCH_CACHE_TTL` | `3600` | SQLite research cache lifetime in seconds. |
+| `REELFORGE_MAX_CONCURRENT_RESEARCH` | `3` | Max concurrent provider requests (8 GB RAM friendly). |
+
+### YouTube Data API Setup
+1. Create a project in Google Cloud Console and enable **YouTube Data API v3**.
+2. Create an API key and set `YOUTUBE_API_KEY=...` in your local `.env` file.
+3. **Quota Note:** `search.list` consumes 100 quota units per call on YouTube's default daily quota (10,000 units/day). ReelForge AI caches responses in SQLite to minimize quota usage.
+
+### Privacy & Data-Handling Notes
+- API keys are read only by the FastAPI backend and are **never** exposed to the React frontend.
+- Research queries and saved ideas are stored locally in `storage/reelforge.db`.
+- ReelForge AI does not scrape websites in violation of terms of service or bypass authentication.
 
 ---
 

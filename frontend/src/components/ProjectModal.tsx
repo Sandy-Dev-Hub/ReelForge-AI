@@ -10,22 +10,45 @@ import type {
 
 interface ProjectModalProps {
   initialProject?: Project | null;
+  prefill?: Partial<ProjectInput> | null;
   profiles: CreatorProfile[];
   onClose: () => void;
   onSave: (payload: ProjectInput, existingId?: number) => Promise<void>;
 }
 
-export function ProjectModal({ initialProject, profiles, onClose, onSave }: ProjectModalProps) {
-  const [name, setName] = useState(initialProject?.name ?? '');
-  const [description, setDescription] = useState(initialProject?.description ?? '');
-  const [platform, setPlatform] = useState<PlatformType>(initialProject?.platform ?? 'youtube_shorts');
-  const [niche, setNiche] = useState(initialProject?.niche ?? '');
-  const [language, setLanguage] = useState(initialProject?.language ?? 'en');
-  const [targetDuration, setTargetDuration] = useState(initialProject?.target_duration ?? 60);
-  const [aspectRatio, setAspectRatio] = useState<AspectRatioType>(initialProject?.aspect_ratio ?? '9:16');
-  const [status, setStatus] = useState<ProjectStatusType>(initialProject?.status ?? 'draft');
+export function ProjectModal({
+  initialProject,
+  prefill,
+  profiles,
+  onClose,
+  onSave,
+}: ProjectModalProps) {
+  const [name, setName] = useState(initialProject?.name ?? prefill?.name ?? '');
+  const [description, setDescription] = useState(
+    initialProject?.description ?? prefill?.description ?? ''
+  );
+  const [platform, setPlatform] = useState<PlatformType>(
+    initialProject?.platform ?? prefill?.platform ?? 'youtube_shorts'
+  );
+  const [niche, setNiche] = useState(initialProject?.niche ?? prefill?.niche ?? '');
+  const [language, setLanguage] = useState(
+    initialProject?.language ?? prefill?.language ?? 'en'
+  );
+  const [targetDuration, setTargetDuration] = useState(
+    initialProject?.target_duration ?? prefill?.target_duration ?? 60
+  );
+  const [aspectRatio, setAspectRatio] = useState<AspectRatioType>(
+    initialProject?.aspect_ratio ?? prefill?.aspect_ratio ?? '9:16'
+  );
+  const [status, setStatus] = useState<ProjectStatusType>(
+    initialProject?.status ?? prefill?.status ?? 'draft'
+  );
   const [profileId, setProfileId] = useState<string>(
-    initialProject?.profile_id != null ? String(initialProject.profile_id) : ''
+    initialProject?.profile_id != null
+      ? String(initialProject.profile_id)
+      : prefill?.profile_id != null
+        ? String(prefill.profile_id)
+        : ''
   );
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);

@@ -1,6 +1,15 @@
 import type { HealthStatus, Project } from '../types';
 
-export type NavSection = 'dashboard' | 'projects' | 'profiles' | 'settings';
+export type NavSection =
+  | 'dashboard'
+  | 'trend_discovery'
+  | 'saved_ideas'
+  | 'scriptwriter'
+  | 'script_workspace'
+  | 'ai_providers'
+  | 'projects'
+  | 'profiles'
+  | 'settings';
 
 interface DashboardPageProps {
   health: HealthStatus | null;
@@ -17,11 +26,11 @@ const PLATFORM_LABELS: Record<Project['platform'], string> = {
 };
 
 const WORKFLOW_STAGES = [
-  { label: '1. Ideas & Trends', state: 'Planned (Phase 2)' },
-  { label: '2. Research & Sources', state: 'Planned (Phase 2)' },
-  { label: '3. Script & Fact-Check', state: 'Planned (Phase 2)' },
-  { label: '4. Voice & Visuals', state: 'Planned (Phase 3)' },
-  { label: '5. Subtitles & Edit', state: 'Planned (Phase 3)' },
+  { label: '1. Ideas & Trends', state: 'Phase 2 Active' },
+  { label: '2. Research & Sources', state: 'Phase 2 Active' },
+  { label: '3. Script & Fact-Check', state: 'Phase 3 Active' },
+  { label: '4. Voice & Visuals', state: 'Planned (Phase 4)' },
+  { label: '5. Subtitles & Edit', state: 'Planned (Phase 4)' },
   { label: '6. Review & Export', state: 'Approval-Gated' },
 ];
 
@@ -154,6 +163,20 @@ export function DashboardPage({
           </div>
 
           <div className="actions-row" style={{ flexWrap: 'wrap', marginBottom: 18 }}>
+            <button
+              type="button"
+              className="btn btn-primary"
+              onClick={() => onNavigate('trend_discovery')}
+            >
+              Trend Discovery
+            </button>
+            <button
+              type="button"
+              className="btn btn-secondary"
+              onClick={() => onNavigate('saved_ideas')}
+            >
+              Saved Ideas
+            </button>
             <button
               type="button"
               className="btn btn-secondary"

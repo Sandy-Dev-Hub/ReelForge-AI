@@ -86,3 +86,279 @@ class AppSettings(Base):
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utc_now, onupdate=utc_now, nullable=False
     )
+
+
+class ResearchCache(Base):
+    """TTL-based SQLite cache for external research query payloads."""
+
+    __tablename__ = "research_cache"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    cache_key: Mapped[str] = mapped_column(String(64), unique=True, index=True, nullable=False)
+    query_summary: Mapped[str] = mapped_column(String(300), default="", nullable=False)
+    payload_json: Mapped[dict] = mapped_column(JSON, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, nullable=False)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True, nullable=False)
+
+
+class ResearchQueryLog(Base):
+    """Lightweight history of trend discovery searches."""
+
+    __tablename__ = "research_queries"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    keyword: Mapped[str] = mapped_column(String(200), default="", index=True, nullable=False)
+    niche: Mapped[str] = mapped_column(String(160), default="", nullable=False)
+    platform: Mapped[str] = mapped_column(String(32), default="all", nullable=False)
+    region: Mapped[str] = mapped_column(String(16), default="US", nullable=False)
+    language: Mapped[str] = mapped_column(String(32), default="en", nullable=False)
+    time_range: Mapped[str] = mapped_column(String(16), default="7d", nullable=False)
+    profile_id: Mapped[int | None] = mapped_column(
+        Integer, ForeignKey("creator_profiles.id", ondelete="SET NULL"), nullable=True
+    )
+    result_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    providers_used: Mapped[list] = mapped_column(JSON, default=list, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, index=True, nullable=False)
+
+
+class TrendObservation(Base):
+    """Observed trend snapshots stored for transparent historical growth tracking."""
+
+    __tablename__ = "trend_observations"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    trend_id: Mapped[str] = mapped_column(String(32), index=True, nullable=False)
+    topic_key: Mapped[str] = mapped_column(String(160), index=True, nullable=False)
+    title: Mapped[str] = mapped_column(String(300), nullable=False)
+    summary: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    platform: Mapped[str] = mapped_column(String(32), default="all", nullable=False)
+    providers: Mapped[list] = mapped_column(JSON, default=list, nullable=False)
+    sources: Mapped[list] = mapped_column(JSON, default=list, nullable=False)
+    keywords: Mapped[list] = mapped_column(JSON, default=list, nullable=False)
+    observed_metrics: Mapped[dict] = mapped_column(JSON, default=dict, nullable=False)
+    unavailable_metrics: Mapped[list] = mapped_column(JSON, default=list, nullable=False)
+    calculated_metrics: Mapped[dict] = mapped_column(JSON, default=dict, nullable=False)
+    trend_score: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    score_status: Mapped[str] = mapped_column(String(48), default="Not enough data", nullable=False)
+    score_factors: Mapped[list] = mapped_column(JSON, default=list, nullable=False)
+    why_interesting: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    data_confidence: Mapped[str] = mapped_column(String(16), default="low", nullable=False)
+    published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    observed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, index=True, nullable=False)
+
+
+class SavedIdea(Base):
+    """Creator-saved topic ideas linked to optional creator profile and project."""
+
+    __tablename__ = "saved_ideas"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    trend_id: Mapped[str] = mapped_column(String(32), index=True, nullable=False)
+    title: Mapped[str] = mapped_column(String(300), nullable=False)
+    summary: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    platform: Mapped[str] = mapped_column(String(32), default="all", nullable=False)
+    niche: Mapped[str] = mapped_column(String(160), default="", nullable=False)
+    keywords: Mapped[list] = mapped_column(JSON, default=list, nullable=False)
+    sources: Mapped[list] = mapped_column(JSON, default=list, nullable=False)
+    observed_metrics: Mapped[dict] = mapped_column(JSON, default=dict, nullable=False)
+    trend_score: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    score_status: Mapped[str] = mapped_column(String(48), default="Not enough data", nullable=False)
+    score_factors: Mapped[list] = mapped_column(JSON, default=list, nullable=False)
+    why_interesting: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    data_confidence: Mapped[str] = mapped_column(String(16), default="low", nullable=False)
+    notes: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    profile_id: Mapped[int | None] = mapped_column(
+        Integer, ForeignKey("creator_profiles.id", ondelete="SET NULL"), nullable=True
+    )
+    project_id: Mapped[int | None] = mapped_column(
+        Integer, ForeignKey("projects.id", ondelete="SET NULL"), nullable=True
+    )
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, index=True, nullable=False)
+
+
+# ---------------------------------------------------------------------------
+# Phase 3: AI Provider Config, Scripts, Versions, Scenes & Fact-Checking
+# ---------------------------------------------------------------------------
+
+
+class AIProviderConfiguration(Base):
+    """Non-secret AI provider configuration (keys are stored in OS keyring/secrets)."""
+
+    __tablename__ = "ai_provider_configs"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    provider_id: Mapped[str] = mapped_column(String(64), unique=True, index=True, nullable=False)
+    is_active: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    enabled: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    selected_model: Mapped[str] = mapped_column(String(120), default="", nullable=False)
+    fallback_model: Mapped[str] = mapped_column(String(120), default="", nullable=False)
+    allow_fallback: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    base_url: Mapped[str] = mapped_column(String(500), default="", nullable=False)
+    tier: Mapped[str] = mapped_column(String(32), default="free_tier", nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now, onupdate=utc_now, nullable=False
+    )
+
+
+class TopicAnalysis(Base):
+    """Stored topic analysis separating sourced facts from AI interpretation."""
+
+    __tablename__ = "topic_analyses"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    topic: Mapped[str] = mapped_column(String(300), index=True, nullable=False)
+    niche: Mapped[str] = mapped_column(String(160), default="", nullable=False)
+    subtopics: Mapped[list] = mapped_column(JSON, default=list, nullable=False)
+    entities_and_dates: Mapped[list] = mapped_column(JSON, default=list, nullable=False)
+    key_factual_questions: Mapped[list] = mapped_column(JSON, default=list, nullable=False)
+    storytelling_angles: Mapped[list] = mapped_column(JSON, default=list, nullable=False)
+    sourced_facts: Mapped[list] = mapped_column(JSON, default=list, nullable=False)
+    ai_interpretations: Mapped[list] = mapped_column(JSON, default=list, nullable=False)
+    knowledge_gaps: Mapped[list] = mapped_column(JSON, default=list, nullable=False)
+    sources_used: Mapped[list] = mapped_column(JSON, default=list, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, index=True, nullable=False)
+
+
+class Script(Base):
+    """Generated and editable video script with version history and fact-checks."""
+
+    __tablename__ = "scripts"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    title: Mapped[str] = mapped_column(String(240), nullable=False)
+    topic: Mapped[str] = mapped_column(String(300), index=True, nullable=False)
+    video_format: Mapped[str] = mapped_column(String(32), default="short_form", nullable=False)
+    aspect_ratio: Mapped[str] = mapped_column(String(16), default="9:16", nullable=False)
+    target_duration_seconds: Mapped[int] = mapped_column(Integer, default=45, nullable=False)
+    language: Mapped[str] = mapped_column(String(32), default="en", nullable=False)
+    tone: Mapped[str] = mapped_column(String(120), default="Conversational", nullable=False)
+    audience: Mapped[str] = mapped_column(String(160), default="General audience", nullable=False)
+    storytelling_style: Mapped[str] = mapped_column(String(80), default="Documentary", nullable=False)
+    structure_sections: Mapped[list] = mapped_column(JSON, default=list, nullable=False)
+    detail_level: Mapped[str] = mapped_column(String(32), default="balanced", nullable=False)
+    wpm_rate: Mapped[int] = mapped_column(Integer, default=145, nullable=False)
+
+    current_content: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    narration_text: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    word_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    estimated_duration_seconds: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    actual_duration_seconds: Mapped[int | None] = mapped_column(Integer, nullable=True)
+
+    selected_sources: Mapped[list] = mapped_column(JSON, default=list, nullable=False)
+    hooks: Mapped[list] = mapped_column(JSON, default=list, nullable=False)
+    ai_provider_used: Mapped[str] = mapped_column(String(64), default="", nullable=False)
+    ai_model_used: Mapped[str] = mapped_column(String(120), default="", nullable=False)
+    ai_usage_info: Mapped[dict] = mapped_column(JSON, default=dict, nullable=False)
+    current_version: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
+
+    profile_id: Mapped[int | None] = mapped_column(
+        Integer, ForeignKey("creator_profiles.id", ondelete="SET NULL"), nullable=True
+    )
+    project_id: Mapped[int | None] = mapped_column(
+        Integer, ForeignKey("projects.id", ondelete="SET NULL"), nullable=True
+    )
+    saved_idea_id: Mapped[int | None] = mapped_column(
+        Integer, ForeignKey("saved_ideas.id", ondelete="SET NULL"), nullable=True
+    )
+
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, index=True, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now, onupdate=utc_now, nullable=False
+    )
+
+    versions: Mapped[list["ScriptVersion"]] = relationship(
+        "ScriptVersion", back_populates="script", cascade="all, delete-orphan"
+    )
+    scenes: Mapped[list["ScriptScene"]] = relationship(
+        "ScriptScene", back_populates="script", cascade="all, delete-orphan"
+    )
+    claims: Mapped[list["ScriptClaim"]] = relationship(
+        "ScriptClaim", back_populates="script", cascade="all, delete-orphan"
+    )
+
+
+class ScriptVersion(Base):
+    """Immutable revision snapshot for a Script."""
+
+    __tablename__ = "script_versions"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    script_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("scripts.id", ondelete="CASCADE"), index=True, nullable=False
+    )
+    version_number: Mapped[int] = mapped_column(Integer, nullable=False)
+    content: Mapped[str] = mapped_column(Text, nullable=False)
+    narration_text: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    word_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    estimated_duration_seconds: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    change_note: Mapped[str] = mapped_column(String(240), default="Saved revision", nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, nullable=False)
+
+    script: Mapped[Script] = relationship("Script", back_populates="versions")
+
+
+class ScriptScene(Base):
+    """Scene-by-scene storyboard item generated from a Script."""
+
+    __tablename__ = "script_scenes"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    script_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("scripts.id", ondelete="CASCADE"), index=True, nullable=False
+    )
+    scene_number: Mapped[int] = mapped_column(Integer, nullable=False)
+    estimated_start_seconds: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    estimated_duration_seconds: Mapped[int] = mapped_column(Integer, default=5, nullable=False)
+    narration: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    visual_description: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    suggested_footage: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    camera_movement: Mapped[str] = mapped_column(String(160), default="", nullable=False)
+    transition: Mapped[str] = mapped_column(String(80), default="Cut", nullable=False)
+    on_screen_text: Mapped[str] = mapped_column(String(240), default="", nullable=False)
+    subtitle_text: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    sfx_suggestion: Mapped[str] = mapped_column(String(160), default="", nullable=False)
+    music_mood: Mapped[str] = mapped_column(String(160), default="", nullable=False)
+
+    script: Mapped[Script] = relationship("Script", back_populates="scenes")
+
+
+class ScriptClaim(Base):
+    """Extracted factual claim from a Script with verification status."""
+
+    __tablename__ = "script_claims"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    script_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("scripts.id", ondelete="CASCADE"), index=True, nullable=False
+    )
+    claim_text: Mapped[str] = mapped_column(Text, nullable=False)
+    status: Mapped[str] = mapped_column(String(48), default="Unverified", nullable=False)
+    confidence: Mapped[str] = mapped_column(String(16), default="low", nullable=False)
+    explanation: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    suggested_correction: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    user_reviewed: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    approved: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+
+    script: Mapped[Script] = relationship("Script", back_populates="claims")
+    evidences: Mapped[list["ClaimEvidence"]] = relationship(
+        "ClaimEvidence", back_populates="claim", cascade="all, delete-orphan"
+    )
+
+
+class ClaimEvidence(Base):
+    """Source evidence linked to a ScriptClaim."""
+
+    __tablename__ = "claim_evidences"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    claim_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("script_claims.id", ondelete="CASCADE"), index=True, nullable=False
+    )
+    source_name: Mapped[str] = mapped_column(String(240), nullable=False)
+    source_url: Mapped[str] = mapped_column(String(500), nullable=False)
+    source_type: Mapped[str] = mapped_column(String(32), default="secondary", nullable=False)
+    source_excerpt: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    is_outdated: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    weak_source_note: Mapped[str] = mapped_column(String(240), default="", nullable=False)
+
+    claim: Mapped[ScriptClaim] = relationship("ScriptClaim", back_populates="evidences")

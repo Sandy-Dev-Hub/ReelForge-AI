@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from './App';
-import { api } from './services/api';
+import { api, scriptApi } from './services/api';
 
 vi.mock('./services/api', () => ({
   api: {
@@ -16,10 +16,36 @@ vi.mock('./services/api', () => ({
     updateProfile: vi.fn(),
     deleteProfile: vi.fn(),
     updateSettings: vi.fn(),
+    listResearchProviders: vi.fn(),
+    searchTrends: vi.fn(),
+    listSavedIdeas: vi.fn(),
+    saveIdea: vi.fn(),
+    deleteSavedIdea: vi.fn(),
+    getOpportunities: vi.fn(),
+  },
+  scriptApi: {
+    listAIProviders: vi.fn(),
+    listScripts: vi.fn(),
+    updateAIProvider: vi.fn(),
+    removeAIProviderKey: vi.fn(),
+    testAIProvider: vi.fn(),
+    analyzeTopic: vi.fn(),
+    generateScript: vi.fn(),
+    updateScript: vi.fn(),
+    deleteScript: vi.fn(),
+    generateHooks: vi.fn(),
+    factCheckScript: vi.fn(),
+    reviewClaim: vi.fn(),
+    listScriptVersions: vi.fn(),
+    restoreScriptVersion: vi.fn(),
+    exportScriptUrl: vi.fn(),
+    listAutoResearchProviders: vi.fn(),
+    runAutoResearch: vi.fn(),
   },
 }));
 
 const mockedApi = vi.mocked(api);
+const mockedScriptApi = vi.mocked(scriptApi);
 
 describe('ReelForge AI App', () => {
   beforeEach(() => {
@@ -81,6 +107,40 @@ describe('ReelForge AI App', () => {
       image_provider: 'none',
       updated_at: '2026-12-01T00:00:00Z',
     });
+    mockedApi.listResearchProviders.mockResolvedValue([
+      {
+        id: 'manual',
+        name: 'Manual Topic Research',
+        available: true,
+        requires_api_key: false,
+        configured: true,
+        reason: 'Ready',
+        limitations: '',
+      },
+    ]);
+    mockedApi.listSavedIdeas.mockResolvedValue([]);
+    mockedScriptApi.listAIProviders.mockResolvedValue([
+      {
+        id: 'gemini',
+        name: 'Google Gemini API',
+        tier: 'free_tier',
+        available: false,
+        configured: false,
+        is_active: false,
+        requires_api_key: true,
+        has_api_key: false,
+        default_model: 'gemini-2.5-flash',
+        selected_model: 'gemini-2.5-flash',
+        available_models: ['gemini-2.5-flash'],
+        base_url: 'https://generativelanguage.googleapis.com/v1beta',
+        reason: 'Gemini API key not configured.',
+        limitations: 'Subject to free tier limits.',
+        storage_mode: 'os_keyring',
+        storage_note: 'OS Credential Manager active.',
+      },
+    ]);
+    mockedScriptApi.listScripts.mockResolvedValue([]);
+    mockedScriptApi.listAutoResearchProviders.mockResolvedValue([]);
   });
 
   it('renders dashboard with system status and recent projects', async () => {
@@ -134,5 +194,74 @@ describe('ReelForge AI App', () => {
         })
       );
     });
+  });
+
+  it('navigates to Trend Discovery, searches, and displays Not enough data honestly', async () => {
+    mockedApi.searchTrends.mockResolvedValue({
+      trends: [
+        {
+          trend_id: 'abc123',
+          topic_key: 'deep ocean',
+          title: 'Deep Ocean Bioluminescence',
+          summary: 'Manual research anchor for deep ocean.',
+          platform: 'youtube',
+          providers: ['manual'],
+          sources: [
+            {
+              name: 'Wikipedia',
+              url: 'https://en.wikipedia.org/wiki/Bioluminescence',
+              provider: 'manual',
+            },
+          ],
+          published_at: null,
+          observed_at: '2026-12-01T00:00:00Z',
+          keywords: ['ocean', 'bioluminescence'],
+          observed_metrics: {},
+          unavailable_metrics: ['view_count', 'search_volume'],
+          calculated_metrics: {},
+          why_interesting: 'Limited public metrics available; treat as an exploratory research lead.',
+          data_confidence: 'low',
+          trend_score: null,
+          score_status: 'Not enough data',
+          score_factors: [],
+        },
+      ],
+      total: 1,
+      providers_used: ['manual'],
+      warnings: [],
+      cached: false,
+    });
+
+    render(<App />);
+
+    await waitFor(() => {
+      expect(screen.getByText('Studio Dashboard')).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getAllByRole('button', { name: 'Trend Discovery' })[0]);
+    fireEvent.change(screen.getByLabelText('Keyword or Topic'), {
+      target: { value: 'Deep Ocean' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Discover Trends' }));
+
+    await waitFor(() => {
+      expect(screen.getByText('Deep Ocean Bioluminescence')).toBeInTheDocument();
+    });
+    expect(screen.getByText('Not enough data')).toBeInTheDocument();
+  });
+
+  it('navigates to AI Scriptwriter and shows setup notice when no AI provider is active', async () => {
+    render(<App />);
+
+    await waitFor(() => {
+      expect(screen.getByText('Studio Dashboard')).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: 'AI Scriptwriter' }));
+    expect(screen.getByText(/No active AI provider is configured/i)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Configure AI Provider' }));
+    expect(screen.getByText('AI Provider Manager')).toBeInTheDocument();
+    expect(screen.getByText('Google Gemini API')).toBeInTheDocument();
   });
 });
