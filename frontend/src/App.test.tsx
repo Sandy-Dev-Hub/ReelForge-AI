@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from './App';
-import { api, scriptApi, voiceApi } from './services/api';
+import { api, scriptApi, storyboardApi, voiceApi } from './services/api';
 
 vi.mock('./services/api', () => ({
   api: {
@@ -61,11 +61,23 @@ vi.mock('./services/api', () => ({
     mergeVoiceover: vi.fn(),
     exportAudioUrl: vi.fn(),
   },
+  storyboardApi: {
+    getHardware: vi.fn(),
+    getStoryboard: vi.fn(),
+    generate: vi.fn(),
+    createShot: vi.fn(),
+    updateShot: vi.fn(),
+    duplicateShot: vi.fn(),
+    deleteShot: vi.fn(),
+    reorderShots: vi.fn(),
+    exportUrl: vi.fn(() => '/api/projects/1/storyboard/export?download=1'),
+  },
 }));
 
 const mockedApi = vi.mocked(api);
 const mockedScriptApi = vi.mocked(scriptApi);
 const mockedVoiceApi = vi.mocked(voiceApi);
+const mockedStoryboardApi = vi.mocked(storyboardApi);
 
 describe('ReelForge AI App', () => {
   beforeEach(() => {
@@ -375,5 +387,94 @@ describe('ReelForge AI App', () => {
     expect(screen.getByText(/outdated audio/i)).toBeInTheDocument();
     expect(screen.getByLabelText('TTS Provider')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Generate All' })).toBeInTheDocument();
+  });
+
+  it('navigates to Storyboard Studio, generates shots, and displays provisional timing warning', async () => {
+    mockedStoryboardApi.getHardware.mockResolvedValue({
+      os_name: 'Windows 11',
+      cpu_cores: 8,
+      total_ram_mb: 8192,
+      available_ram_mb: 3500,
+      available_storage_gb: 45.2,
+      gpu_available: false,
+      gpu_name: 'No dedicated NVIDIA GPU detected',
+      ffmpeg_available: true,
+      ffprobe_available: true,
+      hardware_encoders: ['libx264'],
+      recommended_preview_resolution: '480p',
+      recommended_max_threads: 2,
+      sequential_processing_recommended: true,
+      local_ai_video_supported: false,
+      recommendations: [],
+    });
+    mockedStoryboardApi.getStoryboard.mockRejectedValue(
+      new Error('Storyboard not yet generated for this project')
+    );
+    mockedStoryboardApi.generate.mockResolvedValue({
+      id: 1,
+      project_id: 1,
+      script_id: null,
+      title: 'Ocean Depth Facts — Storyboard',
+      aspect_ratio: '9:16',
+      has_provisional_timings: true,
+      total_duration_seconds: 8.5,
+      generation_mode: 'rule_based',
+      ai_provider_used: '',
+      ai_model_used: '',
+      created_at: '2026-12-01T00:00:00Z',
+      updated_at: '2026-12-01T00:00:00Z',
+      available_visual_types: ['stock_image'],
+      available_authenticity_levels: ['licensed_stock'],
+      shots: [
+        {
+          id: 11,
+          storyboard_id: 1,
+          scene_number: 1,
+          shot_order: 1,
+          scene_title: 'Mariana Trench Opening',
+          narration_text: 'The deepest part of the ocean is nearly 11 kilometers down.',
+          speaker_name: 'Narrator',
+          start_seconds: 0,
+          duration_seconds: 8.5,
+          is_provisional_timing: true,
+          visual_type: 'stock_image',
+          visual_authenticity: 'licensed_stock',
+          visual_description: 'Deep ocean abyssal zone illustration',
+          image_prompt: 'Deep ocean trench',
+          video_prompt: 'Slow push-in underwater',
+          stock_query: 'deep ocean underwater',
+          camera_movement: 'Slow push-in',
+          transition: 'Cut',
+          text_overlay: '11 KM DEEP',
+          source_references: [],
+          music_suggestion: 'Ambient underwater',
+          sfx_suggestion: 'Subtle whoosh',
+          is_locked: false,
+          asset_id: null,
+          template_id: '',
+          updated_at: '2026-12-01T00:00:00Z',
+        },
+      ],
+    });
+
+    render(<App />);
+    await waitFor(() => {
+      expect(screen.getByText('Studio Dashboard')).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Storyboard Studio' }));
+
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: 'Generate Storyboard' })).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Generate Storyboard' }));
+
+    await waitFor(() => {
+      expect(screen.getByText(/Mariana Trench Opening/)).toBeInTheDocument();
+    });
+
+    expect(screen.getByText(/Provisional Timings/i)).toBeInTheDocument();
+    expect(screen.getByText('Export JSON (v1)')).toBeInTheDocument();
   });
 });

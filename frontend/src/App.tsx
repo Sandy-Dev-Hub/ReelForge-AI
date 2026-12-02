@@ -8,6 +8,7 @@ import { SavedIdeasPage } from './pages/SavedIdeasPage';
 import { ScriptWorkspacePage } from './pages/ScriptWorkspacePage';
 import { ScriptwriterPage } from './pages/ScriptwriterPage';
 import { SettingsPage } from './pages/SettingsPage';
+import { StoryboardStudioPage } from './pages/StoryboardStudioPage';
 import { TrendDiscoveryPage } from './pages/TrendDiscoveryPage';
 import { VoiceoverStudioPage } from './pages/VoiceoverStudioPage';
 import { api, scriptApi } from './services/api';
@@ -249,6 +250,13 @@ export function App() {
           </button>
           <button
             type="button"
+            className={`nav-btn ${section === 'storyboard_studio' ? 'active' : ''}`}
+            onClick={() => setSection('storyboard_studio')}
+          >
+            <span>Storyboard Studio</span>
+          </button>
+          <button
+            type="button"
             className={`nav-btn ${section === 'projects' ? 'active' : ''}`}
             onClick={() => setSection('projects')}
           >
@@ -361,6 +369,14 @@ export function App() {
               <VoiceoverStudioPage
                 projects={projects}
                 scripts={scripts}
+                initialScriptId={selectedScriptId}
+              />
+            )}
+            {section === 'storyboard_studio' && (
+              <StoryboardStudioPage
+                projects={projects}
+                scripts={scripts}
+                aiProviders={aiProviders}
                 initialScriptId={selectedScriptId}
               />
             )}

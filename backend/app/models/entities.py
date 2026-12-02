@@ -510,3 +510,79 @@ class AudioTimeline(Base):
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utc_now, onupdate=utc_now, nullable=False
     )
+
+
+# ---------------------------------------------------------------------------
+# Phase 5.1: Automatic Storyboard Studio
+# ---------------------------------------------------------------------------
+
+
+class Storyboard(Base):
+    """Project-level visual storyboard synced to script and voiceover timings."""
+
+    __tablename__ = "storyboards"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    project_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("projects.id", ondelete="CASCADE"), unique=True, index=True, nullable=False
+    )
+    script_id: Mapped[int | None] = mapped_column(
+        Integer, ForeignKey("scripts.id", ondelete="SET NULL"), index=True, nullable=True
+    )
+    title: Mapped[str] = mapped_column(String(240), default="Project Storyboard", nullable=False)
+    aspect_ratio: Mapped[str] = mapped_column(String(16), default="9:16", nullable=False)
+    has_provisional_timings: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    total_duration_seconds: Mapped[float] = mapped_column(default=0.0, nullable=False)
+    generation_mode: Mapped[str] = mapped_column(String(32), default="rule_based", nullable=False)
+    ai_provider_used: Mapped[str] = mapped_column(String(64), default="", nullable=False)
+    ai_model_used: Mapped[str] = mapped_column(String(120), default="", nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now, onupdate=utc_now, nullable=False
+    )
+
+    shots: Mapped[list["StoryboardShot"]] = relationship(
+        "StoryboardShot",
+        back_populates="storyboard",
+        cascade="all, delete-orphan",
+        order_by="StoryboardShot.shot_order",
+    )
+
+
+class StoryboardShot(Base):
+    """Individual visual shot within a Storyboard (supports multiple shots per scene)."""
+
+    __tablename__ = "storyboard_shots"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    storyboard_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("storyboards.id", ondelete="CASCADE"), index=True, nullable=False
+    )
+    scene_number: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
+    shot_order: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
+    scene_title: Mapped[str] = mapped_column(String(200), default="", nullable=False)
+    narration_text: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    speaker_name: Mapped[str] = mapped_column(String(80), default="Narrator", nullable=False)
+    start_seconds: Mapped[float] = mapped_column(default=0.0, nullable=False)
+    duration_seconds: Mapped[float] = mapped_column(default=5.0, nullable=False)
+    is_provisional_timing: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    visual_type: Mapped[str] = mapped_column(String(64), default="stock_image", nullable=False)
+    visual_authenticity: Mapped[str] = mapped_column(String(48), default="licensed_stock", nullable=False)
+    visual_description: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    image_prompt: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    video_prompt: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    stock_query: Mapped[str] = mapped_column(String(240), default="", nullable=False)
+    camera_movement: Mapped[str] = mapped_column(String(120), default="Static framing", nullable=False)
+    transition: Mapped[str] = mapped_column(String(80), default="Cut", nullable=False)
+    text_overlay: Mapped[str] = mapped_column(String(240), default="", nullable=False)
+    source_references: Mapped[list] = mapped_column(JSON, default=list, nullable=False)
+    music_suggestion: Mapped[str] = mapped_column(String(200), default="", nullable=False)
+    sfx_suggestion: Mapped[str] = mapped_column(String(200), default="", nullable=False)
+    is_locked: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    asset_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    template_id: Mapped[str] = mapped_column(String(120), default="", nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now, onupdate=utc_now, nullable=False
+    )
+
+    storyboard: Mapped[Storyboard] = relationship("Storyboard", back_populates="shots")

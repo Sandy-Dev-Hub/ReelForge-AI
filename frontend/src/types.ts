@@ -521,3 +521,72 @@ export interface ProjectVoiceoverState {
   merged_waveform_peaks: number[];
   total_duration_seconds: number;
 }
+
+// ---------------------------------------------------------------------------
+// Phase 5.1: Automatic Storyboard Studio & Hardware Types
+// ---------------------------------------------------------------------------
+
+export interface HardwareCapabilities {
+  os_name: string;
+  cpu_cores: number;
+  total_ram_mb: number;
+  available_ram_mb: number;
+  available_storage_gb: number;
+  gpu_available: boolean;
+  gpu_name: string;
+  ffmpeg_available: boolean;
+  ffprobe_available: boolean;
+  hardware_encoders: string[];
+  recommended_preview_resolution: string;
+  recommended_max_threads: number;
+  sequential_processing_recommended: boolean;
+  local_ai_video_supported: boolean;
+  recommendations: string[];
+}
+
+export interface StoryboardShot {
+  id: number;
+  storyboard_id: number;
+  scene_number: number;
+  shot_order: number;
+  scene_title: string;
+  narration_text: string;
+  speaker_name: string;
+  start_seconds: number;
+  duration_seconds: number;
+  is_provisional_timing: boolean;
+  visual_type: string;
+  visual_authenticity: string;
+  visual_description: string;
+  image_prompt: string;
+  video_prompt: string;
+  stock_query: string;
+  camera_movement: string;
+  transition: string;
+  text_overlay: string;
+  source_references: Array<{ title?: string; url?: string; source_type?: string }>;
+  music_suggestion: string;
+  sfx_suggestion: string;
+  is_locked: boolean;
+  asset_id: number | null;
+  template_id: string;
+  updated_at: string;
+}
+
+export interface Storyboard {
+  id: number;
+  project_id: number;
+  script_id: number | null;
+  title: string;
+  aspect_ratio: string;
+  has_provisional_timings: boolean;
+  total_duration_seconds: number;
+  generation_mode: string;
+  ai_provider_used: string;
+  ai_model_used: string;
+  created_at: string;
+  updated_at: string;
+  shots: StoryboardShot[];
+  available_visual_types: string[];
+  available_authenticity_levels: string[];
+}

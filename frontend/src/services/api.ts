@@ -2,6 +2,7 @@ import type {
   AppSettings,
   CreatorProfile,
   CreatorProfileInput,
+  HardwareCapabilities,
   HealthStatus,
   OpportunityResponse,
   Project,
@@ -11,6 +12,8 @@ import type {
   ResearchSearchResponse,
   SavedIdea,
   SaveIdeaRequest,
+  Storyboard,
+  StoryboardShot,
 } from '../types';
 
 const API_BASE = '/api';
@@ -350,4 +353,49 @@ export const voiceApi = {
     const qs = params.toString();
     return `${API_BASE}/projects/${projectId}/voiceover/export${qs ? `?${qs}` : ''}`;
   },
+};
+
+export const storyboardApi = {
+  getHardware: () => request<HardwareCapabilities>('/system/hardware'),
+  getStoryboard: (projectId: number) =>
+    request<Storyboard>(`/projects/${projectId}/storyboard`),
+  generate: (
+    projectId: number,
+    data: {
+      script_id?: number | null;
+      use_ai?: boolean;
+      preserve_locked?: boolean;
+      shots_per_scene?: number | null;
+      scene_number?: number | null;
+    }
+  ) =>
+    request<Storyboard>(`/projects/${projectId}/storyboard/generate`, {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }),
+  createShot: (projectId: number, data: Partial<StoryboardShot>) =>
+    request<StoryboardShot>(`/projects/${projectId}/storyboard/shots`, {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }),
+  updateShot: (projectId: number, shotId: number, data: Partial<StoryboardShot>) =>
+    request<StoryboardShot>(`/projects/${projectId}/storyboard/shots/${shotId}`, {
+      method: 'PATCH',
+      body: JSON.stringify(data),
+    }),
+  duplicateShot: (projectId: number, shotId: number) =>
+    request<Storyboard>(`/projects/${projectId}/storyboard/shots/${shotId}/duplicate`, {
+      method: 'POST',
+    }),
+  deleteShot: (projectId: number, shotId: number) =>
+    request<Storyboard>(`/projects/${projectId}/storyboard/shots/${shotId}`, {
+      method: 'DELETE',
+    }),
+  reorderShots: (projectId: number, shotIds: number[]) =>
+    request<Storyboard>(`/projects/${projectId}/storyboard/reorder`, {
+      method: 'POST',
+      body: JSON.stringify({ shot_ids: shotIds }),
+    }),
+  exportUrl: (projectId: number, download = true) =>
+    `${API_BASE}/projects/${projectId}/storyboard/export${download ? '?download=1' : ''}`,
 };

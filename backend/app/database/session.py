@@ -3,21 +3,31 @@
 from __future__ import annotations
 
 import json
+import logging
 from pathlib import Path
 from typing import Generator
 
 from sqlalchemy import create_engine, text
 from sqlalchemy.orm import Session, sessionmaker
 
-from app.core.config import REPO_ROOT, settings
+from app.core.config import REPO_ROOT, resolve_database_url, settings
 from app.models.entities import AppSettings, AudioGenerationJob, Base, CreatorProfile
 
+logger = logging.getLogger("reelforge.database")
 
-def _ensure_sqlite_dir(database_url: str) -> None:
+
+def _sqlite_file_from_url(database_url: str) -> Path | None:
     if database_url.startswith("sqlite:///"):
         raw_path = database_url.removeprefix("sqlite:///")
         if raw_path and raw_path != ":memory:":
-            Path(raw_path).parent.mkdir(parents=True, exist_ok=True)
+            return Path(raw_path)
+    return None
+
+
+def _ensure_sqlite_dir(database_url: str) -> None:
+    db_file = _sqlite_file_from_url(database_url)
+    if db_file is not None:
+        db_file.parent.mkdir(parents=True, exist_ok=True)
 
 
 _ensure_sqlite_dir(settings.reelforge_database_url)
@@ -166,6 +176,18 @@ def _recover_interrupted_jobs(db: Session) -> None:
 
 def init_db() -> None:
     """Create database tables and seed initial configuration."""
+    resolved_url = resolve_database_url(settings.reelforge_database_url)
+    db_file = _sqlite_file_from_url(resolved_url)
+    if db_file is not None and settings.reelforge_require_existing_db and not db_file.exists():
+        raise RuntimeError(
+            f"Configured SQLite database does not exist at {db_file}. "
+            "Refusing to create an empty database while REELFORGE_REQUIRE_EXISTING_DB=true."
+        )
+    logger.info(
+        "Database initialized: path=%s | storage_dir=%s",
+        str(db_file) if db_file else "non-file-sqlite",
+        settings.reelforge_storage_dir,
+    )
     Base.metadata.create_all(bind=engine)
     _ensure_sqlite_columns()
     with SessionLocal() as db:

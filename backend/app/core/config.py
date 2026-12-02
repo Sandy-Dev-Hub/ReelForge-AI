@@ -5,6 +5,7 @@ from __future__ import annotations
 import shutil
 import subprocess
 from pathlib import Path
+from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -13,6 +14,32 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 BACKEND_DIR = Path(__file__).resolve().parents[2]
 DEFAULT_STORAGE_DIR = REPO_ROOT / "storage"
 DEFAULT_DB_PATH = DEFAULT_STORAGE_DIR / "reelforge.db"
+
+
+def resolve_storage_dir(raw_path: str, repo_root: Path = REPO_ROOT) -> str:
+    """Resolve relative storage paths against REPO_ROOT instead of process cwd."""
+    cleaned = raw_path.strip() or "./storage"
+    p = Path(cleaned)
+    if not p.is_absolute():
+        p = (repo_root / p).resolve()
+    else:
+        p = p.resolve()
+    return str(p)
+
+
+def resolve_database_url(raw_url: str, repo_root: Path = REPO_ROOT) -> str:
+    """Resolve relative SQLite URLs against REPO_ROOT regardless of working directory."""
+    url = raw_url.strip()
+    if not url.startswith("sqlite:///"):
+        return url
+    raw_path = url.removeprefix("sqlite:///")
+    if not raw_path or raw_path == ":memory:":
+        return url
+    p = Path(raw_path)
+    if not p.is_absolute():
+        resolved = (repo_root / p).resolve()
+        return f"sqlite:///{resolved.as_posix()}"
+    return f"sqlite:///{p.resolve().as_posix()}"
 
 
 class Settings(BaseSettings):
@@ -25,6 +52,7 @@ class Settings(BaseSettings):
     reelforge_port: int = 8000
     reelforge_database_url: str = f"sqlite:///{DEFAULT_DB_PATH.as_posix()}"
     reelforge_storage_dir: str = str(DEFAULT_STORAGE_DIR)
+    reelforge_require_existing_db: bool = False
     reelforge_cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
 
     # Phase 2 Research Configuration (never expose API keys to frontend)
@@ -56,6 +84,13 @@ class Settings(BaseSettings):
         env_file_encoding="utf-8",
         extra="ignore",
     )
+
+    @model_validator(mode="after")
+    def _normalize_relative_paths(self) -> "Settings":
+        self.reelforge_database_url = resolve_database_url(self.reelforge_database_url)
+        self.reelforge_storage_dir = resolve_storage_dir(self.reelforge_storage_dir)
+        self.piper_models_dir = resolve_storage_dir(self.piper_models_dir)
+        return self
 
     @property
     def cors_origins_list(self) -> list[str]:

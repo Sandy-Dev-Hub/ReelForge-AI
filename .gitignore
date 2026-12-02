@@ -229,8 +229,12 @@ frontend/.vite/
 
 # Local database & runtime storage
 *.db
+*.db-*
+*.db.bak*
 *.sqlite
 *.sqlite3
+/storage/
+/backend/storage/
 storage/projects/*
 storage/assets/*
 storage/exports/*

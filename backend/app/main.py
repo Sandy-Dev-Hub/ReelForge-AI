@@ -17,6 +17,7 @@ if str(REPO_ROOT) not in sys.path:
 from app.api.research_routes import research_router
 from app.api.routes import router as api_router
 from app.api.script_routes import script_router
+from app.api.storyboard_routes import storyboard_router
 from app.api.voice_routes import voice_router
 from app.core.config import settings
 from app.database.session import init_db
@@ -49,6 +50,7 @@ def create_app() -> FastAPI:
     app.include_router(research_router, prefix="/api")
     app.include_router(script_router, prefix="/api")
     app.include_router(voice_router, prefix="/api")
+    app.include_router(storyboard_router, prefix="/api")
     return app
 
 

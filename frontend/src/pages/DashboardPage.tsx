@@ -7,6 +7,7 @@ export type NavSection =
   | 'scriptwriter'
   | 'script_workspace'
   | 'voiceover_studio'
+  | 'storyboard_studio'
   | 'ai_providers'
   | 'projects'
   | 'profiles'
@@ -31,7 +32,7 @@ const WORKFLOW_STAGES = [
   { label: '2. Research & Sources', state: 'Phase 2 Active' },
   { label: '3. Script & Fact-Check', state: 'Phase 3 Active' },
   { label: '4. Voiceover Studio', state: 'Phase 4 Active' },
-  { label: '5. Subtitles & Edit', state: 'Planned (Phase 5)' },
+  { label: '5. Storyboard Studio', state: 'Phase 5.1 Active' },
   { label: '6. Review & Export', state: 'Approval-Gated' },
 ];
 
